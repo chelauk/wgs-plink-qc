@@ -14,6 +14,8 @@ include { REPEAT_PAIRS } from './modules/repeat_pairs'
 include { CHROM_CONCORDANCE } from './modules/chrom_concordance'
 include { PANEL_CONCORDANCE } from './modules/panel_concordance'
 include { CONCORDANCE_REPORT } from './modules/concordance_report'
+include { INTEGRATED_QC } from './modules/integrated_qc'
+include { RELATIONSHIP_NETWORKS } from './modules/relationship_networks'
 
 workflow {
     if (!(params.cohort in ['D0','D1','D2','D3'])) error 'Invalid cohort'
@@ -124,6 +126,24 @@ workflow {
         INVENTORY.out.report,
         PANEL.out.markers,
         Channel.value(file("${projectDir}/bin/reporting/concordance.py", checkIfExists:true))
+    )
+
+    INTEGRATED_QC(
+        SAMPLE_QC.out.results,
+        RELATEDNESS_REPORT.out.results,
+        PCA_REPORT.out.results,
+        CONCORDANCE_REPORT.out.results,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/integrated_qc.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+    RELATIONSHIP_NETWORKS(
+        RELATEDNESS_REPORT.out.results,
+        INTEGRATED_QC.out.results,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/relationship_networks.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
     )
 
 }

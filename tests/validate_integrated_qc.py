@@ -10,6 +10,12 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--results", required=True, type=Path)
+parser.add_argument(
+    "--candidate-only",
+    action="store_true",
+    help="Validate integrated results without synthetic control pairs",
+)
+
 args = parser.parse_args()
 
 failures = []
@@ -311,13 +317,13 @@ check(
 )
 
 check(
-    summary["noncandidate_genome_comparisons"] == 3,
-    "Three noncandidate genome controls",
+    summary["noncandidate_genome_comparisons"] == (0 if args.candidate_only else 3),
+    "Expected noncandidate genome control count",
 )
 
 check(
-    summary["noncandidate_panel_comparisons"] == 3,
-    "Three noncandidate panel controls",
+    summary["noncandidate_panel_comparisons"] == (0 if args.candidate_only else 3),
+    "Expected noncandidate panel control count",
 )
 
 check(
