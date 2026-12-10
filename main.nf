@@ -16,8 +16,16 @@ include { PANEL_CONCORDANCE } from './modules/panel_concordance'
 include { CONCORDANCE_REPORT } from './modules/concordance_report'
 include { INTEGRATED_QC } from './modules/integrated_qc'
 include { RELATIONSHIP_NETWORKS } from './modules/relationship_networks'
+include { SCIENTIFIC_REPORT } from './modules/scientific_report'
 
 workflow {
+
+    if (!params.analysis_revision || !(params.analysis_revision ==~ /[0-9a-f]{40}/))
+        error 'Supply --analysis_revision with a full committed Git revision'
+
+    if (!params.analysis_date || !(params.analysis_date ==~ /[0-9]{4}-[0-9]{2}-[0-9]{2}/))
+        error 'Supply --analysis_date in YYYY-MM-DD format'
+
     if (!(params.cohort in ['D0','D1','D2','D3'])) error 'Invalid cohort'
     if (params.cohort != 'D0' && params.outdir == 'results/D0') error 'Choose a distinct output directory'
     if (!params.input) error 'Supply --input with chromosome,vcf CSV'
@@ -144,6 +152,21 @@ workflow {
         PANEL.out.psam,
         Channel.value(file("${projectDir}/bin/reporting/relationship_networks.py", checkIfExists:true)),
         Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+    SCIENTIFIC_REPORT(
+        SAMPLE_QC.out.results,
+        VARIANT_QC.out.results,
+        RELATEDNESS_REPORT.out.results,
+        CONCORDANCE_REPORT.out.results,
+        PCA_REPORT.out.results,
+        INTEGRATED_QC.out.results,
+        RELATIONSHIP_NETWORKS.out.results,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/scientific_report.py", checkIfExists:true)),
+        Channel.value(params.analysis_revision),
+        Channel.value(params.analysis_date),
+        Channel.value(nextflow.version.toString())
     )
 
 }
