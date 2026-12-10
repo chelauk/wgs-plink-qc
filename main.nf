@@ -6,6 +6,8 @@ include { CHROMOSOME_QC } from './modules/chromosome_qc'
 include { PANEL } from './modules/panel'
 include { STRUCTURE } from './modules/structure'
 include { REPORT } from './modules/report'
+include { SAMPLE_QC } from './modules/sample_qc'
+include { VARIANT_QC } from './modules/variant_qc'
 
 workflow {
     if (!(params.cohort in ['D0','D1','D2','D3'])) error 'Invalid cohort'
@@ -27,4 +29,30 @@ workflow {
     PANEL(CHROMOSOME_QC.out.common.map { c,g,v,s -> [g,v,s] }.flatten().collect())
     STRUCTURE(Channel.of('het','king','pca'), PANEL.out.pgen, PANEL.out.pvar, PANEL.out.psam)
     REPORT(CHROMOSOME_QC.out.qc.collect(), STRUCTURE.out.results.flatten().collect(), INVENTORY.out.report, PANEL.out.markers)
+
+    def sample_het = STRUCTURE.out.results
+        .flatten()
+        .filter { it.name == 'het.het' }
+        .collect()
+
+    SAMPLE_QC(
+        REPORT.out.missingness,
+        REPORT.out.counts,
+        sample_het,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/sample_qc.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+
+    VARIANT_QC(
+        VCF_TO_PGEN.out.triplet.map { c,g,v,s -> v }.collect(),
+        CHROMOSOME_QC.out.qc.collect(),
+        INVENTORY.out.report,
+        PANEL.out.pvar,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/variant_qc.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
 }

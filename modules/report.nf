@@ -12,10 +12,10 @@ process REPORT {
     path markers
 
     output:
-    path 'summary.tsv'
-    path 'sample_missingness.tsv'
-    path 'sample_counts.tsv'
-    path 'report.html'
+    path 'summary.tsv', emit: summary
+    path 'sample_missingness.tsv', emit: missingness
+    path 'sample_counts.tsv', emit: counts
+    path 'report.html', emit: html
 
     script:
     """
