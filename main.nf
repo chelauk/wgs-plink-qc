@@ -10,6 +10,10 @@ include { SAMPLE_QC } from './modules/sample_qc'
 include { VARIANT_QC } from './modules/variant_qc'
 include { RELATEDNESS_REPORT } from './modules/relatedness_report'
 include { PCA_REPORT } from './modules/pca_report'
+include { REPEAT_PAIRS } from './modules/repeat_pairs'
+include { CHROM_CONCORDANCE } from './modules/chrom_concordance'
+include { PANEL_CONCORDANCE } from './modules/panel_concordance'
+include { CONCORDANCE_REPORT } from './modules/concordance_report'
 
 workflow {
     if (!(params.cohort in ['D0','D1','D2','D3'])) error 'Invalid cohort'
@@ -89,6 +93,37 @@ workflow {
         PANEL.out.psam,
         Channel.value(file("${projectDir}/bin/reporting/population_structure.py", checkIfExists:true)),
         Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+    REPEAT_PAIRS(RELATEDNESS_REPORT.out.results)
+
+    def repeat_pairs_file = REPEAT_PAIRS.out.pairs
+        .collect()
+        .map { files ->
+            if (files.size() != 1)
+                error 'Expected exactly one repeat pair file'
+            files[0]
+        }
+
+    CHROM_CONCORDANCE(
+        VCF_TO_PGEN.out.triplet,
+        repeat_pairs_file
+    )
+
+    PANEL_CONCORDANCE(
+        PANEL.out.pgen,
+        PANEL.out.pvar,
+        PANEL.out.psam,
+        repeat_pairs_file
+    )
+
+    CONCORDANCE_REPORT(
+        CHROM_CONCORDANCE.out.counts.collect(),
+        PANEL_CONCORDANCE.out.counts,
+        repeat_pairs_file,
+        INVENTORY.out.report,
+        PANEL.out.markers,
+        Channel.value(file("${projectDir}/bin/reporting/concordance.py", checkIfExists:true))
     )
 
 }
