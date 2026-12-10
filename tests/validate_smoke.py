@@ -24,14 +24,41 @@ def check(description, condition):
 
 def read_table(path):
     with open(path) as f:
-        header = [
-            x.lstrip("#")
-            for x in f.readline().split()
-        ]
-        for line in f:
-            if line.strip():
-                yield dict(zip(header, line.split()))
+        first = f.readline().rstrip("\r\n")
 
+        if "\t" in first:
+            header = [
+                x.lstrip("#")
+                for x in first.split("\t")
+            ]
+
+            for line in f:
+                if line.strip():
+                    fields = line.rstrip("\r\n").split("\t")
+
+                    if len(fields) != len(header):
+                        raise ValueError(
+                            f"{path}: unexpected number of columns"
+                        )
+
+                    yield dict(zip(header, fields))
+
+        else:
+            header = [
+                x.lstrip("#")
+                for x in first.split()
+            ]
+
+            for line in f:
+                if line.strip():
+                    fields = line.split()
+
+                    if len(fields) != len(header):
+                        raise ValueError(
+                            f"{path}: unexpected number of columns"
+                        )
+
+                    yield dict(zip(header, fields))
 
 # Check conversion outputs.
 for chrom in range(1, 23):
