@@ -23,8 +23,8 @@ workflow {
     def selection = file(params.keep ?: "${projectDir}/assets/blind.txt",checkIfExists:true)
     VCF_TO_PGEN(rows)
     INVENTORY(VCF_TO_PGEN.out.triplet.map { c,g,v,s -> [g,v,s] }.flatten().collect(), Channel.value(selection))
-    CHROMOSOME_QC(VCF_TO_PGEN.out.triplet, Channel.value(selection), INVENTORY.out.report.first())
+    CHROMOSOME_QC(VCF_TO_PGEN.out.triplet, Channel.value(selection), INVENTORY.out.report)
     PANEL(CHROMOSOME_QC.out.common.map { c,g,v,s -> [g,v,s] }.flatten().collect())
-    STRUCTURE(Channel.of('het','king','pca'), PANEL.out.pgen.first(), PANEL.out.pvar.first(), PANEL.out.psam.first())
-    REPORT(CHROMOSOME_QC.out.qc.collect(), STRUCTURE.out.results.flatten().collect(), INVENTORY.out.report.first(), PANEL.out.markers.first())
+    STRUCTURE(Channel.of('het','king','pca'), PANEL.out.pgen, PANEL.out.pvar, PANEL.out.psam)
+    REPORT(CHROMOSOME_QC.out.qc.collect(), STRUCTURE.out.results.flatten().collect(), INVENTORY.out.report, PANEL.out.markers)
 }
