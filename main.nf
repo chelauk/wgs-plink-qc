@@ -8,6 +8,8 @@ include { STRUCTURE } from './modules/structure'
 include { REPORT } from './modules/report'
 include { SAMPLE_QC } from './modules/sample_qc'
 include { VARIANT_QC } from './modules/variant_qc'
+include { RELATEDNESS_REPORT } from './modules/relatedness_report'
+include { PCA_REPORT } from './modules/pca_report'
 
 workflow {
     if (!(params.cohort in ['D0','D1','D2','D3'])) error 'Invalid cohort'
@@ -52,6 +54,40 @@ workflow {
         PANEL.out.pvar,
         PANEL.out.psam,
         Channel.value(file("${projectDir}/bin/reporting/variant_qc.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+    def king_table = STRUCTURE.out.results
+        .flatten()
+        .filter { it.name == 'king.kin0' }
+        .collect()
+
+    def pca_eigenvec = STRUCTURE.out.results
+        .flatten()
+        .filter { it.name == 'pca.eigenvec' }
+        .collect()
+
+    def pca_eigenval = STRUCTURE.out.results
+        .flatten()
+        .filter { it.name == 'pca.eigenval' }
+        .collect()
+
+    RELATEDNESS_REPORT(
+        king_table,
+        SAMPLE_QC.out.results,
+        PANEL.out.psam,
+        PANEL.out.markers,
+        Channel.value(file("${projectDir}/bin/reporting/relatedness.py", checkIfExists:true)),
+        Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
+    )
+
+    PCA_REPORT(
+        pca_eigenvec,
+        pca_eigenval,
+        SAMPLE_QC.out.results,
+        RELATEDNESS_REPORT.out.results,
+        PANEL.out.psam,
+        Channel.value(file("${projectDir}/bin/reporting/population_structure.py", checkIfExists:true)),
         Channel.value(file("${projectDir}/bin/reporting/common.py", checkIfExists:true))
     )
 
